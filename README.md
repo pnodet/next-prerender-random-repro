@@ -83,6 +83,24 @@ In production this fires on every background revalidation of a partially
 prerendered route that touches an instrumented resource (here: a Postgres
 query in the static shell), so the shell never refreshes.
 
+### Not specific to Sentry — reproduces with `@vercel/otel` too
+
+The bypass is provider-agnostic. Re-run the dev repro with `@vercel/otel`
+registering the delegate provider:
+
+```bash
+REPRO_MODE=vercel-otel pnpm dev
+curl -s http://localhost:3000/early-span   # still BUG
+curl -s http://localhost:3000/late-span    # still fine
+```
+
+Plain `registerOTel('next-app')` by itself is unaffected (Next's internal
+spans and `@vercel/otel`'s built-in fetch instrumentation go through the
+patched path — consistent with #72024 being fixed by #82350). But the
+documented pattern of passing custom instrumentations,
+`registerOTel({ instrumentations: [new PgInstrumentation()] })`, constructs
+them in user code before registration — same bypass.
+
 ### Suggested fix
 
 Also wrap `ProxyTracerProvider.getDelegateTracer` (or wrap the delegate

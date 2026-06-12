@@ -14,6 +14,12 @@ export async function register() {
   (globalThis as Record<string, unknown>).__earlyTracer =
     trace.getTracer('early-tracer');
 
+  if (process.env.REPRO_MODE === 'vercel-otel') {
+    const { registerOTel } = await import('@vercel/otel');
+    registerOTel('next-app');
+    return;
+  }
+
   const { NodeTracerProvider } = await import(
     '@opentelemetry/sdk-trace-node'
   );
